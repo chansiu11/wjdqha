@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지하철 유동인구 분석기</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+/* 전체 색상과 기본 디자인 */
+:root{--파랑:#2563eb;--진한파랑:#123c80;--배경:#edf4fc}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,'Malgun Gothic',sans-serif;background:var(--배경);color:#17365c}
+header{padding:28px;text-align:center;color:white;background:linear-gradient(120deg,#123c80,#2563eb,#3988ee);box-shadow:0 5px 20px #123c8020}
+h1{margin:0;font-size:clamp(22px,3vw,32px)}
+/* 왼쪽 설정과 오른쪽 분석 영역 */
+main{display:grid;grid-template-columns:280px minmax(0,1fr);gap:24px;padding:24px;max-width:1600px;margin:auto}
+aside,.영역{background:white;border:1px solid #dce8f7;border-radius:18px;box-shadow:0 8px 28px #123c8009;animation:등장 .55s ease both}
+aside{padding:24px;align-self:start}
+h2{font-size:19px;margin:0 0 22px}
+.설정{margin-bottom:24px}
+label,.설정제목{display:block;font-size:14px;font-weight:700;margin-bottom:10px}
+input,select,button{font:inherit;width:100%;border:1px solid #c9dbf2;border-radius:10px;padding:11px;background:#f7faff;color:#17365c;transition:background .2s,border-color .2s,transform .2s,box-shadow .2s}
+input[type=file]{font-size:12px;padding:8px}
+input::file-selector-button{background:#e0edff;color:#174db2;border:0;border-radius:6px;padding:8px;cursor:pointer;margin-right:6px}
+button{cursor:pointer;font-size:14px}
+button:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 4px 12px #2563eb25}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+select:disabled{opacity:.65;cursor:not-allowed}
+.버튼묶음{display:grid;gap:8px}
+button[aria-pressed=true]{background:var(--파랑);color:white;border-color:var(--파랑)}
+/* 네 개의 분석 카드 */
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.영역{min-height:300px;padding:22px;display:flex;flex-direction:column;transition:box-shadow .25s,transform .25s}
+.영역:hover{transform:translateY(-3px);box-shadow:0 12px 30px #123c8014}
+.영역 h2{padding-bottom:15px;border-bottom:1px solid #e5edf8;margin:0;color:var(--진한파랑)}
+.준비{flex:1;display:grid;place-items:center;color:#8498b4;font-size:16px}
+.영역:nth-child(2){animation-delay:.08s}.영역:nth-child(3){animation-delay:.16s}.영역:nth-child(4){animation-delay:.24s}
+@keyframes 등장{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:850px){main{grid-template-columns:1fr;padding:16px;gap:16px}}
+@media(max-width:540px){section{grid-template-columns:1fr}.영역{min-height:220px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>지하철 유동인구 분석기</h1></header>
+<main>
+<!-- 왼쪽: CSV 파일과 분석 조건 선택 -->
+<aside>
+<h2>분석 설정</h2>
+<div class="설정"><label for="파일">CSV 파일 선택</label><input id="파일" type="file" accept=".csv,text/csv"></div>
+<div class="설정"><label for="호선">지하철 호선 선택</label><select id="호선" disabled><option value="">호선 선택</option></select></div>
+<div class="설정"><label for="역">지하철역 선택</label><select id="역" disabled><option value="">역 선택</option></select></div>
+<div class="설정"><div class="설정제목" id="기준제목">인원 기준</div><div class="버튼묶음" role="group" aria-labelledby="기준제목">
+<button type="button" aria-pressed="false">승차인원</button>
+<button type="button" aria-pressed="false">하차인원</button>
+<button type="button" aria-pressed="true">합계인원</button>
+</div></div>
+<div class="설정"><label for="비교역">비교할 역 선택</label><select id="비교역" disabled><option value="">비교역 선택</option></select></div>
+</aside>
+<!-- 오른쪽: 추후 그래프와 분석 결과를 넣을 영역 -->
+<section aria-label="분석 결과">
+<article class="영역" id="영역1"><h2>1영역</h2><div class="준비">준비 중</div></article>
+<article class="영역" id="영역2"><h2>2영역</h2><div class="준비">준비 중</div></article>
+<article class="영역" id="영역3"><h2>3영역</h2><div class="준비">준비 중</div></article>
+<article class="영역" id="영역4"><h2>4영역</h2><div class="준비">준비 중</div></article>
+</section>
+</main>
+<script>
+// 다음 단계에서 CSV 처리와 그래프 기능을 연결할 요소
+const 파일선택 = document.getElementById('파일');
+const 호선선택 = document.getElementById('호선');
+const 역선택 = document.getElementById('역');
+const 비교역선택 = document.getElementById('비교역');
+const 인원버튼들 = document.querySelectorAll('.버튼묶음 button');
+let 인원기준 = '합계인원';
+// 선택한 인원 기준 버튼만 파란색으로 표시
+인원버튼들.forEach(버튼 => {
+  버튼.addEventListener('click', () => {
+    인원기준 = 버튼.textContent;
+    인원버튼들.forEach(다른버튼 => 다른버튼.setAttribute('aria-pressed', String(다른버튼 === 버튼)));
+  });
+});
+// CSV 분석 및 그래프 출력은 다음 단계에서 구현
+</script>
+</body>
+</html>
